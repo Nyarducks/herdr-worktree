@@ -125,3 +125,51 @@ teardown() {
   git -C "${t}/c" remote set-url origin /srv/git/shop.git
   expect_eq "not GitHub" "$(clone_org "${t}/c")" ""
 }
+
+@test "a clone with a work tree but core.bare=true is repaired and pulled" {
+  setup_repo owner/TestRepo > /dev/null
+  base="${lab}/repos/TestRepo"
+  git -C "${base}" config core.bare true
+  # a newer setup-hooks.sh on origin: the import must run it, not the old copy
+  seed="${t}/seed-TestRepo"
+  printf '#!/bin/sh\necho new-setup-hooks\n' > "${seed}/scripts/setup-hooks.sh"
+  git -C "${seed}" -c user.email=t@t -c user.name=t commit -qam newer
+  git -C "${seed}" push -q "${STUB_ORIGIN}/TestRepo.git" main
+
+  rc=0
+  setup_repo owner/TestRepo > /dev/null 2>"${t}/err" || rc=$?
+  expect_rc "repaired clone -> exit 0" "${rc}" 0
+  expect_grep "warns about core.bare" "$(cat "${t}/err")" "core.bare=true; setting core.bare=false"
+  expect_eq "core.bare unset" "$(git -C "${base}" config --bool core.bare)" "false"
+  expect_eq "work tree fast-forwarded" "$(git -C "${base}" rev-parse HEAD)" "$(git -C "${seed}" rev-parse HEAD)"
+  expect_grep "the new setup-hooks.sh ran" "$(cat "${t}/err")" "new-setup-hooks"
+}
+
+@test "a core.bare=true clone whose work tree fell behind HEAD is refused" {
+  setup_repo owner/TestRepo > /dev/null
+  base="${lab}/repos/TestRepo"
+  seed="${t}/seed-TestRepo"
+  git -C "${seed}" -c user.email=t@t -c user.name=t commit -qm second --allow-empty
+  echo changed > "${seed}/file"
+  git -C "${seed}" add file
+  git -C "${seed}" -c user.email=t@t -c user.name=t commit -qm third
+  git -C "${seed}" push -q "${STUB_ORIGIN}/TestRepo.git" main
+  # while bare, the branch moves but the index and work tree stay behind
+  git -C "${base}" config core.bare true
+  git -C "${base}" fetch -q origin main
+  git -C "${base}" update-ref refs/heads/main origin/main
+
+  run setup_repo owner/TestRepo
+  expect_rc "stale work tree -> error" "${status}" nz
+  expect_grep "says how to fix it" "${output}" "reset --hard origin/main"
+  expect_eq "core.bare unset" "$(git -C "${base}" config --bool core.bare)" "false"
+}
+
+@test "a bare base clone (no .git directory) is fetched, not pulled" {
+  git clone -q --bare "${STUB_ORIGIN}/TestRepo.git" "${lab}/repos/TestRepo"
+  rc=0
+  out="$(setup_repo owner/TestRepo 2>"${t}/err")" || rc=$?
+  expect_rc "bare clone -> exit 0" "${rc}" 0
+  expect_eq "prints repo path" "${out}" "${lab}/repos/TestRepo"
+  expect_not_grep "no core.bare repair" "$(cat "${t}/err")" "core.bare"
+}

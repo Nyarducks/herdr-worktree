@@ -71,17 +71,37 @@ clone_repo() {
   gh repo clone "${GH_ORG}/${repo_name}" "${repo_path}" >&2
 }
 
+# repair_core_bare <repo_path> <base> — a clone with a .git directory (so a
+# work tree) whose core.bare is true would be treated as bare: fetched but
+# never pulled, its work tree left at an old commit, and that old
+# scripts/setup-hooks.sh run on every import. Unset core.bare; refuse when
+# the work tree no longer matches HEAD (the branch moved while it was bare),
+# since pulling would then keep the stale files.
+repair_core_bare() {
+  local repo_path="$1" base="$2"
+  [[ "$(git -C "${repo_path}" config --bool core.bare 2>/dev/null)" == "true" ]] || return 0
+  echo "Warning: repos/${repo_name} has a work tree but core.bare=true; setting core.bare=false." >&2
+  git -C "${repo_path}" config core.bare false
+  if [[ -n "$(git -C "${repo_path}" status --porcelain --untracked-files=no)" ]]; then
+    echo "Error: repos/${repo_name}'s work tree does not match HEAD (it fell behind while core.bare was true)." >&2
+    echo "  Bring it to origin/${base}: git -C ${repo_path} reset --hard origin/${base}" >&2
+    return 1
+  fi
+}
+
 update_repo() {
   local repo_path="$1"
   echo "Updating ${repo_name} ..." >&2
   local base
   base="$(hw_base_branch "${repo_path}")"
   git -C "${repo_path}" fetch origin "${base}" >&2
-  # A bare base clone has no work tree to pull into; the fetch above already
-  # refreshed origin/<base>, which is all create-worktree.sh consumes.
-  if [[ "$(git -C "${repo_path}" rev-parse --is-bare-repository)" == "true" ]]; then
+  # A bare base clone (no .git directory) has no work tree to pull into; the
+  # fetch above already refreshed origin/<base>, which is all
+  # create-worktree.sh consumes. The layout decides, not core.bare.
+  if [[ ! -d "${repo_path}/.git" ]]; then
     return
   fi
+  repair_core_bare "${repo_path}" "${base}" || return 1
   git -C "${repo_path}" pull --ff-only origin "${base}" >&2
 }
 
