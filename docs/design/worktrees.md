@@ -3,7 +3,7 @@ type: Design Doc
 title: Worktrees — the lab, base clones and task worktrees
 description: How the lab is laid out and found, how repositories are imported and kept current, how task worktrees are created from origin's main or master, and how git hooks reach every clone.
 status: current
-last_modified: 2026-11-07
+last_modified: 2026-12-09
 tags: [worktree, lab, git, hooks, design]
 sources: [scripts/setup-repo.sh, scripts/create-worktree.sh, scripts/setup-hooks.sh, scripts/hooks, scripts/lib/lab.sh, scripts/lib/repo.sh]
 ---
@@ -85,9 +85,14 @@ output go to stderr so callers can capture the path.
   error.
 - **Clone** — `gh repo clone`, so `gh`'s login covers private repos.
 - **Update** — fetch only the base branch from `origin`, then
-  `pull --ff-only`. A bare base clone (recognised by a top-level `HEAD`
-  file) has no working tree, so it stops after the fetch; the fetch already
-  refreshed `origin/<base>`, which is all `create-worktree.sh` reads.
+  `pull --ff-only`. A bare base clone (recognised by having no `.git`
+  directory, not by `core.bare`) has no working tree, so it stops after the
+  fetch; the fetch already refreshed `origin/<base>`, which is all
+  `create-worktree.sh` reads. A clone with a `.git` directory whose
+  `core.bare` is `true` would otherwise be fetched but never pulled, leaving
+  its work tree — and the `scripts/setup-hooks.sh` run from it — at an old
+  commit: the update warns, sets `core.bare=false` and pulls, or stops when
+  the work tree no longer matches `HEAD`.
 - **Repo-native hooks** — when the clone ships `scripts/setup-hooks.sh`,
   it is run once at the base clone (see [Git hooks](#git-hooks)).
 
@@ -204,6 +209,8 @@ the common `hooks/`, so herdr-worktree's hooks do not run there.
 | `worktree/<repo>/<name>` already exists | Error; the existing worktree is untouched (the base clone was still refreshed) |
 | Named branch already exists | `git worktree add -b` fails and the script stops |
 | Base clone with local commits or a diverged branch | `pull --ff-only` fails; the base clone needs fixing by hand |
+| Base clone with a `.git` directory but `core.bare=true` | Warning; `core.bare` is set to `false` and the clone is pulled as usual |
+| … and its work tree no longer matches `HEAD` (the branch moved while it was bare) | Error naming the fix, `git -C repos/<repo> reset --hard origin/<base>`; no worktree is created |
 | Origin renames `master` to `main` after the clone | The base is decided from the refs already fetched, so the stale `origin/master` is chosen and its fetch fails; a full `git fetch --prune origin` in the base clone fixes it |
 
 ## Portability (macOS)

@@ -3,7 +3,7 @@ type: Reference
 title: Scripts
 description: Behavior contract of every script under scripts/ — what it does, what it writes, and what it prints.
 status: current
-last_modified: 2026-11-09
+last_modified: 2026-12-09
 tags: [scripts, reference]
 sources: [scripts]
 ---
@@ -19,6 +19,9 @@ All scripts are bash, `set -euo pipefail`, and safe to re-run.
 Imports a GitHub repository into the lab. Clones into `repos/<repo>/` on
 first run; on later runs fetches and fast-forwards the base branch — `main`, else
 `master` (`scripts/lib/repo.sh`).
+A clone with a `.git` directory but `core.bare=true` gets `core.bare=false`
+(with a warning) before the pull; when its work tree no longer matches
+`HEAD`, exit 1 with the `reset --hard` that fixes it.
 If the repo ships `scripts/setup-hooks.sh`, runs it once at the base
 clone — linked worktrees share the common git dir, so hooks need no
 per-worktree install. Prints the absolute repo path. With `<org>/<repo>`,
