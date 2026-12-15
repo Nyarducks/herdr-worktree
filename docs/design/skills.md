@@ -3,7 +3,7 @@ type: Design Doc
 title: Skills — how the orchestrator is instructed
 description: Why herdr-worktree instructs its orchestrator through on-demand skills instead of root context files, how the skills route requests and hand off to each other, how plugin skills join them, and what a worker receives instead.
 status: current
-last_modified: 2026-11-09
+last_modified: 2026-12-15
 tags: [skills, orchestrator, worker, context, design]
 sources: [.agents/skills, plugins/instances/skills, scripts/plugins.sh, scripts/spawn-repo-agent.sh, scripts/lib/agent-trust.sh]
 ---
@@ -190,7 +190,7 @@ Agents think in English and reply to the human in the human's language
 A skill tells the orchestrator *which* command to run and *when*; the
 script holds the behavior and its usage header is the contract.
 `worktree-development` names `spawn-repo-agent.sh` as the only dispatch
-entry point and `agent-models.sh` for model ids; `herdr-control` names
+entry point (it also prunes the task worktrees no pane uses, ADR-0024) and `agent-models.sh` for model ids; `herdr-control` names
 `list-workers.sh`; `development` names `bats`, `lint.sh`,
 `check-test-coverage.sh` and `append-pr-log.sh`; the `instances` skill
 points to `bin/instance --help` and `instances.example.yml` instead of

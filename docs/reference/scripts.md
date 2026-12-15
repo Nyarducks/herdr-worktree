@@ -3,7 +3,7 @@ type: Reference
 title: Scripts
 description: Behavior contract of every script under scripts/ — what it does, what it writes, and what it prints.
 status: current
-last_modified: 2026-12-09
+last_modified: 2026-12-15
 tags: [scripts, reference]
 sources: [scripts]
 ---
@@ -87,6 +87,11 @@ the worktree root, so only the repo's own resources load. Agent-settings merges 
 `mkdir` lockdir — `flock(1)` is Linux-only and never a documented
 requirement. Prints `Dispatched to pane
 <pane_id>` — keep the pane id for monitoring. See `orchestration.md`.
+Last, it runs `prune-worktrees.sh` (below): each removed worktree is
+printed as `Removed worktree: <path>`, and a prune that fails prints
+`Prune incomplete: <its message>` while the dispatch still exits 0. A
+`--machine` dispatch prunes on that machine, inside its own
+`spawn-repo-agent.sh`.
 
 `--machine <label>` (a machine an enabled plugin provides — `plugins.sh
 machines` — by label or target) runs that machine's own
@@ -116,6 +121,22 @@ through `hw-plugin exec`, with `pane_id` written `<label>/<pane>`; a
 machine that does not answer is ensured once through its plugin (which may
 restart a stopped container) and retried, else skipped with a warning on
 stderr. With no plugin enabled, only this herdr is listed. Queries also match those rows.
+
+### `prune-worktrees.sh [--dry-run] [--min-age <minutes>]`
+
+Removes the task worktrees no herdr pane uses (ADR-0024): every
+`<lab>/worktree/<repo>/task/<id>` (lab: `hw_lab_dir`) that is neither the
+`cwd` nor the `foreground_cwd` of a pane in `herdr pane list`, nor a
+directory above one. It runs `git worktree remove --force --force`,
+deletes whatever is left, and runs `git worktree prune` in every base
+clone; uncommitted changes and detached commits go with the worktree,
+local branches stay. Kept: worktrees whose `.git` file (the directory,
+when there is none) is younger than `--min-age` minutes (default 10), and
+worktrees outside `task/`. When the pane list cannot be read or holds no
+pane, nothing is removed and it exits 1. Prints `Removed worktree: <path>`
+per removal, or `Would remove: <path>` with `--dry-run`; exits 1 when a
+worktree could not be removed. `spawn-repo-agent.sh` runs it after every
+local dispatch.
 
 ### `plugins.sh ls|enable|disable|machines`
 

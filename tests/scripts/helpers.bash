@@ -103,6 +103,8 @@ EOF
 # succeeds, simulating recovery via `pane send-keys Enter`.
 # HERDR_STUB_START_HANG=1 makes `agent start` hang; HERDR_STUB_PANE_OUTPUT
 # is what `pane read` returns.
+# `pane list` reports one pane whose cwd is in no worktree;
+# HERDR_STUB_PANES_FAIL=1 makes it fail.
 # HERDR_STUB_PASTE_LOST=1 makes the first `agent prompt` time out and
 # `agent wait` fail while `agent get` reports idle — the paste was lost —
 # so only a resent prompt succeeds.
@@ -140,6 +142,10 @@ case "$1 $2" in
     fi
     ;;
   "pane read") printf '%s\n' "${HERDR_STUB_PANE_OUTPUT:-}" ;;
+  "pane list")
+    [[ "${HERDR_STUB_PANES_FAIL:-0}" == "1" ]] && exit 1
+    echo '{"result":{"panes":[{"pane_id":"pane-1","cwd":"/nowhere"}]}}'
+    ;;
   *) exit "${HERDR_STUB_RC:-0}" ;;
 esac
 EOF

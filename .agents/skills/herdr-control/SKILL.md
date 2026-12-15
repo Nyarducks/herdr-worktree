@@ -92,7 +92,7 @@ the `instances` skill, linked as `.agents/skills/plugin-instances-instances`)
 | Status of all workers | `scripts/list-workers.sh`, summarized per worker (name, repo, state, task) |
 | Wait for a worker to finish | `herdr agent wait <pane_id> --until idle --until done --until blocked --timeout <ms>` (`done` = finished but not yet seen; leaving it out waits until the timeout) |
 | Interrupt a worker ("stop", "cancel that") | `herdr pane send-keys <pane_id> esc`, then confirm the state |
-| Close a finished worker | only after the user approves cleanup — see `orchestration.md` "Ownership and cleanup" |
+| Close a finished worker | only after the user approves — closing its tab releases its worktree, which the next dispatch removes with any uncommitted work (`orchestration.md` "Ownership and cleanup") |
 
 Focus changes what the user's terminal shows; do it only when asked.
 

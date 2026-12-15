@@ -5,7 +5,7 @@ description: How the orchestrator dispatches, monitors, and steers workers throu
 status: current
 last_modified: 2026-12-15
 tags: [orchestrator, herdr, dispatch, worker]
-sources: [scripts/spawn-repo-agent.sh, scripts/list-workers.sh, scripts/lib/plugins.sh, scripts/plugins.sh, scripts/lib/repo.sh, .agents/skills/worktree-development/SKILL.md, .agents/skills/herdr-control/SKILL.md]
+sources: [scripts/spawn-repo-agent.sh, scripts/list-workers.sh, scripts/prune-worktrees.sh, scripts/lib/plugins.sh, scripts/plugins.sh, scripts/lib/repo.sh, .agents/skills/worktree-development/SKILL.md, .agents/skills/herdr-control/SKILL.md]
 ---
 
 # Orchestration
@@ -32,6 +32,7 @@ sequenceDiagram
     O->>R: workspace get/create (label = repo)<br/>tab create → pane
     O->>R: agent start — agent in the tab's pane, cwd=worktree
     O->>R: agent prompt — task + self-name preamble,<br/>or standby contract when no task given
+    O->>G: prune-worktrees.sh — remove task worktrees<br/>no pane uses (ADR-0024)
     R->>W: start
     W->>R: agent rename / tab rename
     W->>W: implement inside worktree
@@ -42,7 +43,7 @@ sequenceDiagram
     O->>R: agent prompt <pane> (follow-up)
 ```
 
-Key decisions (see ADR-0003, ADR-0004, ADR-0008, ADR-0009, ADR-0010, ADR-0012):
+Key decisions (see ADR-0003, ADR-0004, ADR-0008, ADR-0009, ADR-0010, ADR-0012, ADR-0024):
 
 - **Herdr-native model**: one workspace per repo (matched by label), one
   tab per task, the worker in the tab's root pane. No herdr-worktree-side state
@@ -63,6 +64,12 @@ Key decisions (see ADR-0003, ADR-0004, ADR-0008, ADR-0009, ADR-0010, ADR-0012):
   prompt. The orchestrator never runs `create-worktree.sh` for another
   repo and stops there: a worktree without a worker is a half-finished
   task. Missing inputs are collected *before* dispatch, not after.
+- **Every dispatch prunes**: the same call ends by removing the task
+  worktrees no herdr pane uses (`prune-worktrees.sh`, ADR-0024), so
+  worktrees of finished workers do not pile up. It keeps worktrees created
+  in the last 10 minutes and all local branches, and removes nothing when
+  the pane list cannot be read; a failed prune prints
+  `Prune incomplete: …` and the dispatch still succeeds.
 - **The task is optional**: spawning alone is a valid use (pre-warmed
   standby, interactive steering). With no task the worker still gets a
   standby prompt carrying only the self-naming contract — rename agent +
@@ -199,9 +206,13 @@ between machines (credentials included — each machine logs in itself).
 ## Ownership and cleanup
 
 A dispatched worktree belongs to its worker while follow-up work may be
-routed there — the orchestrator never edits it directly. After the task is
-done and the human approves, remove the worktree (and its branch, if the
-worker created one) and close the tab.
+routed there — the orchestrator never edits it directly. It lives as long
+as a pane uses it: every dispatch ends with `prune-worktrees.sh`, which
+removes the task worktrees no herdr pane has as its cwd, merged or not
+(ADR-0024; details in
+[worktrees.md](worktrees.md#pruning-task-worktrees)). Closing a finished
+worker's tab is therefore what releases its worktree; local branches are
+kept. The orchestrator closes a tab only after the human approves.
 
 ## Security
 
