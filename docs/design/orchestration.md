@@ -3,7 +3,7 @@ type: Design Doc
 title: Orchestration — Orchestrator and Worker lifecycle
 description: How the orchestrator dispatches, monitors, and steers workers through herdr; worker lifecycle and ownership.
 status: current
-last_modified: 2026-11-08
+last_modified: 2026-12-15
 tags: [orchestrator, herdr, dispatch, worker]
 sources: [scripts/spawn-repo-agent.sh, scripts/list-workers.sh, scripts/lib/plugins.sh, scripts/plugins.sh, scripts/lib/repo.sh, .agents/skills/worktree-development/SKILL.md, .agents/skills/herdr-control/SKILL.md]
 ---
@@ -87,6 +87,11 @@ Key decisions (see ADR-0003, ADR-0004, ADR-0008, ADR-0009, ADR-0010, ADR-0012):
   `Dispatched to pane …` the orchestrator reports immediately — no extra
   `agent wait`/`read`. The pane is inspected only on a `Warning:`/`Error:`
   or when the human asks for status.
+- **A promised report needs a watch**: pull-based monitoring means
+  nothing tells the orchestrator when a worker finishes. When it promises
+  the human a later report, it starts a background `herdr agent wait`
+  in the same turn and reports when that wait returns; otherwise it does
+  not promise one.
 - **Stall recovery on prompt submit**: `herdr agent prompt` pastes the
   prompt + Enter "atomically", but TUI agents running bracketed paste
   can swallow the trailing Enter — the paste sits unsubmitted while
