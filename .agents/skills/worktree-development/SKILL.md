@@ -159,6 +159,13 @@ right away.
   one marker, fix the cause, and report.
 - Do not spawn extra workers to verify a dispatch; one dispatch per
   request.
+- Promise a later report (the PR, the result, "I'll tell you when it is
+  done") only together with a watch that will wake you: in the same turn,
+  start `herdr agent wait "<pane_id>" --until idle --until done --until
+  blocked --timeout <ms>` as a background command (or your agent's
+  equivalent that re-invokes you when it exits), and on that wake-up
+  read the pane and report. Without such a watch, do not promise a
+  report; say the user can ask for status instead.
 
 ## Talking to the user
 
