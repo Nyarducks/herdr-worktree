@@ -3,7 +3,7 @@ type: Design Doc
 title: Quality — tests, gates and CI
 description: How herdr-worktree keeps its scripts, plugin and docs correct — bats tests over sourceable scripts, the plugin's fake-world tests, the coverage, docs and lint gates, git hooks, CI and dependency updates.
 status: current
-last_modified: 2026-11-07
+last_modified: 2026-12-15
 tags: [testing, bats, ci, lint, docs, quality]
 sources: [tests/scripts/helpers.bash, scripts/check-test-coverage.sh, scripts/check-docs-stale.sh, scripts/lint.sh, scripts/hooks, .github/workflows/ci.yaml, .github/dependabot.yml, flake.nix, plugins/instances/package.json, plugins/instances/test/helpers.ts]
 ---
@@ -57,7 +57,7 @@ provides:
 - **Stubs in `$stub_bin`, first on `PATH`.** `stub_gh` clones from local
   bare repos made by `seed_origin` and serves or captures PR bodies;
   `stub_herdr` returns canned JSON, with switches for a stalled prompt, a
-  lost paste and a hung `agent start`; `stub_agent_clis` answers the
+  lost paste, a hung `agent start` and a failing `pane list`; `stub_agent_clis` answers the
   queries `agent-models.sh` makes; `stub_plugin <id>` is a fake plugin
   answering from files ([plugins/](plugins/README.md#testing)). The gh, herdr
   and plugin stubs log every call, so tests assert on call sequences too.

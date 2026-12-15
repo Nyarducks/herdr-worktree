@@ -3,7 +3,7 @@ type: Reference
 title: Agent config directories
 description: Which config directory each supported agent CLI reads, and what lives there.
 status: current
-last_modified: 2026-11-09
+last_modified: 2026-12-15
 tags: [agents, config, reference]
 sources: [.claude, .agents]
 ---
@@ -26,7 +26,8 @@ Notes:
   other repos lives solely in the `worktree-development` skill —
   `spawn-repo-agent.sh` is the single entry point — task text optional;
   an idle spawn still receives a standby prompt carrying the self-naming
-  contract, and user-facing reports stay natural-language (the
+  contract, every dispatch ends by pruning the task worktrees no pane
+  uses (ADR-0024), and user-facing reports stay natural-language (the
   orchestrator runs herdr itself). Steering workers that are already
   running (focus, relayed instructions — sent at once and queued when the
   worker is busy and its CLI accepts input (checked with Claude Code),

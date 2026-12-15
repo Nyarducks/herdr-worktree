@@ -48,6 +48,30 @@ teardown() {
   expect_not_grep "no Enter nudge on clean submit" "${log}" "send-keys"
 }
 
+@test "dispatch prunes worker-less task worktrees, keeps the new one" {
+  stale="${lab}/worktree/SpawnRepo/task/stale"
+  mkdir -p "${stale}"
+  touch -t 202001010000 "${stale}"
+  out="$("${spawn}" owner/SpawnRepo -- "x")"
+  expect_file "worker-less worktree removed" "${stale}" absent
+  expect_grep "removal reported" "${out}" "Removed worktree: $(cd "${lab}" && pwd -P)/worktree/SpawnRepo/task/stale"
+  expect_eq "new worktree kept by the age guard" \
+    "$(find "${lab}/worktree/SpawnRepo/task" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')" "1"
+  expect_grep "panes read" "$(cat "${HERDR_STUB_LOG}")" "herdr pane list"
+}
+
+@test "a failed prune leaves the dispatch successful" {
+  stale="${lab}/worktree/SpawnRepo/task/stale"
+  mkdir -p "${stale}"
+  touch -t 202001010000 "${stale}"
+  rc=0
+  out="$(HERDR_STUB_PANES_FAIL=1 "${spawn}" owner/SpawnRepo -- "x" 2>&1)" || rc=$?
+  expect_rc "exit 0" "${rc}" 0
+  expect_grep "still dispatched" "${out}" "Dispatched to pane pane-1"
+  expect_grep "prune failure on its own line" "${out}" "Prune incomplete: Error: could not read herdr's panes"
+  expect_file "nothing removed" "${stale}" exists
+}
+
 @test "claude trust pre-seeds the external-imports answer" {
   echo '{}' > "${HOME}/.claude.json"
   "${spawn}" owner/SpawnRepo -- "x" > /dev/null

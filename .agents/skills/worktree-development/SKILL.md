@@ -137,7 +137,11 @@ One call does the whole sequence:
    The prompt embeds a short preamble telling the worker to rename itself
    (`herdr agent rename <pane> <slug>`) and its tab
    (`herdr tab rename <tab> <title>`) once it knows the task — names like
-   `w-<repo>-<uuid>` mean nothing, so the worker picks a task slug itself.
+. `prune-worktrees.sh` removes every task worktree (any repo) that no
+   herdr pane uses any more, merged or not; worktrees created in the last
+   10 minutes and all local branches stay (ADR-0024). Each removal prints
+   `Removed worktree: <path>`; a prune that fails prints
+   `Prune incomplete: …` and the dispatch still succeeds.
 
 The script prints `Dispatched to pane <pane_id> (repo=... worktree=...)` —
 keep the `pane_id` for monitoring and follow-ups.
@@ -159,6 +163,9 @@ right away.
   one marker, fix the cause, and report.
 - Do not spawn extra workers to verify a dispatch; one dispatch per
   request.
+- `Removed worktree:` and `Prune incomplete:` lines are about the cleanup,
+  not the new worker: mention what was removed in your report, and do not
+  inspect the pane for them.
 - Promise a later report (the PR, the result, "I'll tell you when it is
   done") only together with a watch that will wake you: in the same turn,
   start `herdr agent wait "<pane_id>" --until idle --until done --until

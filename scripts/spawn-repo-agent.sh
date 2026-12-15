@@ -46,6 +46,10 @@
 #      and the worker idles until `herdr agent prompt <pane> "<task>"`.
 #      TUI agents can swallow the trailing Enter (bracketed paste) — see
 #      the agent_prompt_stalled recovery below.
+#   5. runs prune-worktrees.sh: the task worktrees no herdr pane uses are
+#      removed (ADR-0024), each printed as `Removed worktree: <path>`; a
+#      prune that fails prints `Prune incomplete: ...` and the dispatch
+#      still succeeds.
 #
 # Monitoring is pull-based: `herdr agent wait <pane> --until idle` and
 # `herdr agent read <pane>` — workers carry no reporting protocol.
@@ -352,6 +356,18 @@ ${lang_rule}"
   if [[ -z "${task_text}" ]]; then
     echo "  Idle (standby prompt sent) — send a task with: herdr agent prompt ${pane_id} \"<task>\" --wait --until working --until blocked --timeout 15000"
   fi
+
+  # With the new worker in its pane, remove the task worktrees no pane uses
+  # any more (ADR-0024). The dispatch has succeeded either way, so a prune
+  # that fails is reported on a line of its own that does not start with
+  # Warning:/Error:/Note: — those tell the orchestrator to look at the pane.
+  local prune_out
+  if prune_out="$("${script_dir}/prune-worktrees.sh" 2>&1)"; then
+    [[ -n "${prune_out}" ]] && printf '%s\n' "${prune_out}"
+  else
+    printf 'Prune incomplete: %s\n' "$(tr '\n' ' ' <<< "${prune_out}")"
+  fi
+  return 0
 }
 
 # Run only when executed: tests source this file to call its functions.

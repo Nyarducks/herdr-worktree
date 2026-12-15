@@ -3,9 +3,9 @@ type: Design Doc
 title: Worktrees — the lab, base clones and task worktrees
 description: How the lab is laid out and found, how repositories are imported and kept current, how task worktrees are created from origin's main or master, and how git hooks reach every clone.
 status: current
-last_modified: 2026-12-09
+last_modified: 2026-12-15
 tags: [worktree, lab, git, hooks, design]
-sources: [scripts/setup-repo.sh, scripts/create-worktree.sh, scripts/setup-hooks.sh, scripts/hooks, scripts/lib/lab.sh, scripts/lib/repo.sh]
+sources: [scripts/setup-repo.sh, scripts/create-worktree.sh, scripts/prune-worktrees.sh, scripts/setup-hooks.sh, scripts/hooks, scripts/lib/lab.sh, scripts/lib/repo.sh]
 ---
 
 # Worktrees
@@ -22,6 +22,8 @@ the cost of one clone per repository, not one per task.
 - One **task worktree** per task, `worktree/<repo>/<name>`, created by
   `create-worktree.sh` and the only place edits happen (ADR-0002).
 - Git hooks that guard the base branch reach every clone the lab holds.
+- Task worktrees that no worker uses any more are removed on the next
+  dispatch, so finished work does not keep its build output on disk.
 
 ## Non-goals
 
@@ -31,9 +33,8 @@ the cost of one clone per repository, not one per task.
   `master`.
 - **GitHub only.** Clones go through `gh repo clone` and rely on `gh`'s
   authentication; SSH remotes are not supported (see [README.md](README.md)).
-- **No automatic cleanup.** Nothing removes a finished worktree or its
-  branch; the orchestrator does that after the human approves (see
-  [orchestration.md](orchestration.md#ownership-and-cleanup)).
+- **No branch cleanup.** Removing a task worktree keeps every local branch
+  (see [Pruning task worktrees](#pruning-task-worktrees)).
 - **Not for herdr-worktree itself**, which is changed in its own checkout
   on a feature branch (ADR-0006).
 
@@ -165,6 +166,40 @@ pre-assigned name would be one more thing that can collide.
   checkout of the target repository, so its `AGENTS.md` and skills apply
   (see [README.md](README.md)).
 
+### Pruning task worktrees
+
+A task worktree lives as long as a worker uses it (ADR-0024). After every
+local dispatch, `spawn-repo-agent.sh` runs `prune-worktrees.sh`, which
+removes each `worktree/<repo>/task/<id>` that no herdr pane has as its
+`cwd` or `foreground_cwd` (or as a directory above it), merged or not:
+
+```mermaid
+flowchart TD
+    S[spawn-repo-agent.sh<br/>new worker in its pane] --> L{herdr pane list<br/>at least one pane?}
+    L -->|no| X[remove nothing<br/>Prune incomplete: ...]
+    L -->|yes| E[each worktree/repo/task/id]
+    E --> U{a pane cwd<br/>in it?}
+    U -->|yes| K[keep]
+    U -->|no| N{created in the<br/>last 10 minutes?}
+    N -->|yes| K
+    N -->|no| R[git worktree remove --force --force<br/>then rm -rf what is left]
+    R --> P[git worktree prune<br/>in every base clone]
+```
+
+- Uncommitted changes and commits on a detached HEAD go with the
+  worktree; local branches stay, so commits on a branch remain in the base
+  clone.
+- The age guard (`--min-age`, 10 minutes) reads the mtime of the
+  worktree's `.git` file, which git writes once when it adds the worktree.
+  It keeps a concurrent dispatch's worktree whose pane is not open yet.
+- `git worktree remove` can unregister a worktree and still stop with
+  "Directory not empty"; the script deletes what is left and then runs
+  `git worktree prune`, so neither a directory nor a stale entry stays.
+- A leftover directory without a `.git` file is deleted without asking
+  git: in it, git would walk up to whatever repository holds the lab.
+- Worktrees `create-worktree.sh` made under a branch name, and other
+  machines' labs, are never pruned from here.
+
 ### Git hooks
 
 Linked worktrees share the common git directory, and so its `hooks/`.
@@ -212,6 +247,8 @@ the common `hooks/`, so herdr-worktree's hooks do not run there.
 | Base clone with a `.git` directory but `core.bare=true` | Warning; `core.bare` is set to `false` and the clone is pulled as usual |
 | … and its work tree no longer matches `HEAD` (the branch moved while it was bare) | Error naming the fix, `git -C repos/<repo> reset --hard origin/<base>`; no worktree is created |
 | Origin renames `master` to `main` after the clone | The base is decided from the refs already fetched, so the stale `origin/master` is chosen and its fetch fails; a full `git fetch --prune origin` in the base clone fixes it |
+| `herdr pane list` fails or reports no pane during a prune | Nothing is removed; the dispatch still succeeds and prints `Prune incomplete: …` |
+| A worktree cannot be deleted during a prune | `prune-worktrees.sh` exits 1 naming it; the dispatch prints `Prune incomplete: …` |
 
 ## Portability (macOS)
 
@@ -240,6 +277,10 @@ The scripts run on Linux and macOS (ADR-0011). For this area:
   installation that spares repo-native files and foreign links.
 - `tests/scripts/setup-hooks.bats` — run from the main checkout or a
   linked worktree, links land in the common git dir.
+- `tests/scripts/prune-worktrees.bats` — worker-less, dirty and leftover
+  worktrees go; worktrees with a pane cwd in them, new ones and named ones
+  stay; branches stay; `--dry-run`, `--min-age 0`, and an unreadable or
+  empty pane list that removes nothing.
 
 `gh` is stubbed to clone from a local bare origin; `WORKTREE_LAB_DIR`
 points every test at a scratch lab.
@@ -255,6 +296,8 @@ points every test at a scratch lab.
 - [ADR-0011](../adr/0011-macos-portability.md) — macOS portability
 - [ADR-0021](../adr/0021-bats-and-sourceable-modules.md) — bats,
   sourceable modules, one lab lookup
+- [ADR-0024](../adr/0024-prune-worker-less-worktrees-on-dispatch.md) —
+  remove the task worktrees no pane uses on every dispatch
 - [../reference/scripts.md](../reference/scripts.md) — each script's
   contract and the `scripts/lib` and `scripts/hooks` tables
 - [orchestration.md](orchestration.md) — dispatch, which creates task

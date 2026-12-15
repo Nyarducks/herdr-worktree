@@ -3,7 +3,7 @@ type: Design Doc
 title: Agent CLIs — launching each agent CLI and keeping it working
 description: How spawn-repo-agent.sh starts each supported agent CLI with its flags, model and effort, pre-answers its first-run dialogs, detects startup failures, recovers a stalled prompt, and hands the worker its naming and language contract.
 status: current
-last_modified: 2026-11-09
+last_modified: 2026-12-15
 tags: [agents, worker, dispatch, models, trust]
 sources: [scripts/spawn-repo-agent.sh, scripts/agent-models.sh, scripts/lib/agent-trust.sh, scripts/lib/json.sh, scripts/lib/herdr.sh, scripts/lib/common.sh]
 ---
@@ -196,7 +196,9 @@ wording, `allow external`, `update available`); on a match nothing is
 sent. Other errors such as `agent_blocked` are never nudged — a stray
 Enter could accept a permission prompt. `Note:`/`Warning:` lines tell the
 orchestrator to look at the pane; a clean `Dispatched to pane …` already
-confirms the start.
+confirms the start. The `Removed worktree:` and `Prune incomplete:` lines that
+may follow come from the prune that ends every dispatch (ADR-0024); they
+are about the cleanup, not the worker.
 
 Every later prompt uses the same `--wait --until working --until
 blocked`: the hint printed for an idle worker, and the relays in

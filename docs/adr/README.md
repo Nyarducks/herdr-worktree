@@ -30,3 +30,4 @@ the change that introduces the decision; see `CONTRIBUTING.md`.
 | [0021](0021-bats-and-sourceable-modules.md) | Test shell with bats; write scripts as sourceable modules |
 | [0022](0022-plugin-enable-disable-hooks.md) | Plugins may hook enable and disable; instances takes its machines out of herdr while off |
 | [0023](0023-queue-prompts-without-blocking.md) | Send prompts to a working worker at once; never block on its turn |
+| [0024](0024-prune-worker-less-worktrees-on-dispatch.md) | Remove the task worktrees no pane uses on every dispatch |
