@@ -61,7 +61,10 @@ in_use() {
 
 # is_new <worktree> <minutes> — true when the worktree was created less
 # than <minutes> ago.
+# BSD find matches a file of this minute with `-mmin -0`, so 0 is decided
+# here (ADR-0011).
 is_new() {
+  [[ "$2" -gt 0 ]] || return 1
   local marker="$1/.git"
   [[ -e "${marker}" ]] || marker="$1"
   [[ -n "$(find "${marker}" -maxdepth 0 -mmin "-$2" 2>/dev/null)" ]]
