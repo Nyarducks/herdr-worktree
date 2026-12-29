@@ -1,6 +1,6 @@
 ---
 name: herdr-control
-description: Operate herdr for the user and steer running workers from natural-language requests — move to a worker's pane or tab, relay an instruction to the worker that owns a task, check status, interrupt, or close a finished worker. Use whenever the user refers to a worker, a pane/tab, or a dispatched task ("go to the DB role worker", "tell the billing worker to also add tests", "how are the workers doing?"). New dispatches go through worktree-development.
+description: Operate herdr for the user and steer running workers from natural-language requests — move to a worker's pane or tab, relay an instruction to the worker that owns a task, check status, interrupt, or close a finished worker. Use whenever the user refers to a worker, a pane/tab, or a dispatched task ("go to the DB role worker", "tell the billing worker to also add tests", "how are the workers doing?"). New dispatches go through worktree-development; several workers on one long goal are worker-coordination.
 ---
 
 # herdr control (steering workers)

@@ -31,3 +31,4 @@ the change that introduces the decision; see `CONTRIBUTING.md`.
 | [0022](0022-plugin-enable-disable-hooks.md) | Plugins may hook enable and disable; instances takes its machines out of herdr while off |
 | [0023](0023-queue-prompts-without-blocking.md) | Send prompts to a working worker at once; never block on its turn |
 | [0024](0024-prune-worker-less-worktrees-on-dispatch.md) | Remove the task worktrees no pane uses on every dispatch |
+| [0025](0025-opt-in-worker-report-inbox.md) | Let workers report through a file inbox when several run toward one goal |
