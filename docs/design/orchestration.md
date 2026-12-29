@@ -3,9 +3,9 @@ type: Design Doc
 title: Orchestration — Orchestrator and Worker lifecycle
 description: How the orchestrator dispatches, monitors, and steers workers through herdr; worker lifecycle and ownership.
 status: current
-last_modified: 2026-12-15
+last_modified: 2026-12-29
 tags: [orchestrator, herdr, dispatch, worker]
-sources: [scripts/spawn-repo-agent.sh, scripts/list-workers.sh, scripts/prune-worktrees.sh, scripts/lib/plugins.sh, scripts/plugins.sh, scripts/lib/repo.sh, .agents/skills/worktree-development/SKILL.md, .agents/skills/herdr-control/SKILL.md]
+sources: [scripts/spawn-repo-agent.sh, scripts/list-workers.sh, scripts/wait-workers.sh, scripts/prune-worktrees.sh, scripts/lib/plugins.sh, scripts/plugins.sh, scripts/lib/repo.sh, .agents/skills/worktree-development/SKILL.md, .agents/skills/herdr-control/SKILL.md, .agents/skills/worker-coordination/SKILL.md]
 ---
 
 # Orchestration
@@ -43,7 +43,7 @@ sequenceDiagram
     O->>R: agent prompt <pane> (follow-up)
 ```
 
-Key decisions (see ADR-0003, ADR-0004, ADR-0008, ADR-0009, ADR-0010, ADR-0012, ADR-0024):
+Key decisions (see ADR-0003, ADR-0004, ADR-0008, ADR-0009, ADR-0010, ADR-0012, ADR-0024, ADR-0025):
 
 - **Herdr-native model**: one workspace per repo (matched by label), one
   tab per task, the worker in the tab's root pane. No herdr-worktree-side state
@@ -87,8 +87,12 @@ Key decisions (see ADR-0003, ADR-0004, ADR-0008, ADR-0009, ADR-0010, ADR-0012, A
   human in the human's natural language. The orchestrator passes that
   language at dispatch (`--reply-lang`), and the prompt preamble carries
   the rule to the worker; prompts to workers are written in English.
-- **Pull-based monitoring**: workers carry no reporting protocol;
-  `herdr agent wait/read/prompt` is the interface.
+- **Pull-based monitoring**: a dispatched worker carries no reporting
+  protocol; `herdr agent wait/read/prompt` is the interface.
+- **Inbox for several workers**: when several workers run toward one goal,
+  the orchestrator gives them a directory for report files and waits on it
+  in the background with `wait-workers.sh`, which also ends when a listed
+  worker stops, blocks or is gone (`worker-coordination`, ADR-0025).
 - **Dispatch output is the startup confirmation**: the script already
   waits for agent readiness and prompt pickup, so after a clean
   `Dispatched to pane …` the orchestrator reports immediately — no extra

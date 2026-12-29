@@ -121,7 +121,7 @@ Two topologies are supported: **split** (`<lab>/repos` and
 | Lab and worktrees | Base clones under `repos/`, one worktree per task under `worktree/`, the base branch, git hooks | [worktrees.md](worktrees.md) |
 | Agent CLIs | Launching each supported CLI with its model and effort, pre-answering first-run dialogs, startup and prompt recovery | [agent-clis.md](agent-clis.md) |
 | Skills | How the orchestrator is instructed: skills instead of root context files, each skill's role, plugin skills | [skills.md](skills.md) |
-| Scripts | `setup-repo`, `create-worktree`, `spawn-repo-agent`, `list-workers` and the `scripts/lib` modules | [../reference/scripts.md](../reference/scripts.md) |
+| Scripts | `setup-repo`, `create-worktree`, `spawn-repo-agent`, `list-workers`, `wait-workers` and the `scripts/lib` modules | [../reference/scripts.md](../reference/scripts.md) |
 | Plugins | Optional extensions behind a four-call contract (describe, machines, ensure, exec); core works alone | [plugins/](plugins/README.md) |
 | Instances (plugin) | Dev containers (one environment per container with its own herdr server) and remote hosts in a git-ignored manifest | [plugins/instances/](plugins/instances/README.md) |
 | Quality | bats tests, coverage and docs-freshness gates, lint, CI | [quality.md](quality.md) |

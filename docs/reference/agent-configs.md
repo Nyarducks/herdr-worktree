@@ -3,7 +3,7 @@ type: Reference
 title: Agent config directories
 description: Which config directory each supported agent CLI reads, and what lives there.
 status: current
-last_modified: 2026-12-15
+last_modified: 2026-12-29
 tags: [agents, config, reference]
 sources: [.claude, .agents]
 ---
@@ -33,8 +33,9 @@ Notes:
   worker is busy and its CLI accepts input (checked with Claude Code),
   ADR-0023 — status, interrupt) — here or on
   another herdr machine — lives in the `herdr-control` skill; waiting for
-  a worker treats `done` (finished, not yet seen) like `idle`. See
-  `orchestration.md`.
+  a worker treats `done` (finished, not yet seen) like `idle`. Running
+  several workers toward one goal, with a report inbox (ADR-0025), lives
+  in the `worker-coordination` skill. See `orchestration.md`.
 - There is no root `AGENTS.md`/`CLAUDE.md`: the rules for changing
   herdr-worktree live in the
   `development` skill so they never reach workers through parent-directory

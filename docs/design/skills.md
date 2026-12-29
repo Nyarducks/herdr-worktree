@@ -3,7 +3,7 @@ type: Design Doc
 title: Skills — how the orchestrator is instructed
 description: Why herdr-worktree instructs its orchestrator through on-demand skills instead of root context files, how the skills route requests and hand off to each other, how plugin skills join them, and what a worker receives instead.
 status: current
-last_modified: 2026-12-15
+last_modified: 2026-12-29
 tags: [skills, orchestrator, worker, context, design]
 sources: [.agents/skills, plugins/instances/skills, scripts/plugins.sh, scripts/spawn-repo-agent.sh, scripts/lib/agent-trust.sh]
 ---
@@ -70,6 +70,9 @@ flowchart LR
     WD -->|spawn-repo-agent.sh| W[Worker<br/>preamble + task only]
     O -->|a running worker| HC[herdr-control]
     WD -.->|steer after dispatch| HC
+    O -->|several workers, one goal| WC[worker-coordination]
+    WC -.->|dispatch| WD
+    WC -.->|prompt, read| HC
     O -->|machines, instances| P[plugin-instances-instances]
     HC -.->|managing a machine| P
     P -->|repo-fitted instance| PR[plugin-instances-instance-from-repo]
@@ -81,6 +84,7 @@ flowchart LR
 | `git-operations` | Cloning, branching, committing, PRs — scoped to herdr-worktree work only, "used only from the development skill" | Back to `development` |
 | `worktree-development` | Work on any repository other than herdr-worktree | `herdr-control` once the worker runs; the plugin's skill when a machine needs the human's action |
 | `herdr-control` | The human refers to a worker, a pane/tab or a dispatched task | `worktree-development` for new work; the plugin's skill for managing machines |
+| `worker-coordination` | Several workers on one long goal, workers that must report on their own, an overloaded machine | `worktree-development` to start a worker; `herdr-control` for a single instruction |
 | `workflow-shell-test` | Extracting shell logic from GitHub Actions workflows and covering it with bats | — |
 
 The full purpose of each is in [../reference/skills.md](../reference/skills.md).
@@ -191,7 +195,7 @@ A skill tells the orchestrator *which* command to run and *when*; the
 script holds the behavior and its usage header is the contract.
 `worktree-development` names `spawn-repo-agent.sh` as the only dispatch
 entry point (it also prunes the task worktrees no pane uses, ADR-0024) and `agent-models.sh` for model ids; `herdr-control` names
-`list-workers.sh`; `development` names `bats`, `lint.sh`,
+`list-workers.sh`; `worker-coordination` names `wait-workers.sh`; `development` names `bats`, `lint.sh`,
 `check-test-coverage.sh` and `append-pr-log.sh`; the `instances` skill
 points to `bin/instance --help` and `instances.example.yml` instead of
 listing fields. Script inventories live in

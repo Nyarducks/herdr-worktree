@@ -3,7 +3,7 @@ type: Reference
 title: Scripts
 description: Behavior contract of every script under scripts/ — what it does, what it writes, and what it prints.
 status: current
-last_modified: 2026-12-15
+last_modified: 2026-12-29
 tags: [scripts, reference]
 sources: [scripts]
 ---
@@ -121,6 +121,17 @@ through `hw-plugin exec`, with `pane_id` written `<label>/<pane>`; a
 machine that does not answer is ensured once through its plugin (which may
 restart a stopped container) and retried, else skipped with a warning on
 stderr. With no plugin enabled, only this herdr is listed. Queries also match those rows.
+
+### `wait-workers.sh [--inbox <dir>] [--timeout <s>] [--quiet <s>] [--poll <s>] [pane_id...]`
+
+Blocks until the orchestrator has to look at something, prints one event
+and exits 0 (ADR-0025). It is meant to run in the background, so its exit
+wakes the orchestrator. First line: `EVENT message` (the inbox's `*.md`
+files follow, each under `=== <file name>`, and move to `<dir>/read/`),
+`EVENT gone|blocked|stopped <pane>`, or `EVENT timeout`. `stopped` means
+idle or done for `--quiet` seconds (default 180) with no background shell
+shown on the worker's screen. Other defaults: `--timeout` 14400, `--poll`
+15. A usage error exits 1. Used by the `worker-coordination` skill.
 
 ### `prune-worktrees.sh [--dry-run] [--min-age <minutes>]`
 
